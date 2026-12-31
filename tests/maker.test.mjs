@@ -3,8 +3,8 @@ import {test} from "node:test"
 import assert from "node:assert/strict"
 import {spawnSync} from "node:child_process"
 import {readFileSync} from "node:fs"
-import {compose} from "../compose.js"
-import {choices} from "../parts.js"
+import {compose,layout} from "../compose.js"
+import {choices,anchors,palette} from "../parts.js"
 import {defaults,encode,decode,shorten,randomize} from "../state.js"
 
 test("逐一解析兩種格式、角色、表情與三類配件的所有組合",()=>{
@@ -82,4 +82,79 @@ test("空白對話不占位置，組合表情算一字",()=>{
   }
   const size=text=>compose({...defaults,text}).match(/font-size="([^"]+)"/)[1]
   assert.equal(size("👨‍👩‍👧‍👦"),size("嗨"))
+})
+
+test("乖乖彩蛋：路徑與原檔一致、取代手邊且顏色固定",()=>{
+  const raw=readFileSync(new URL("../assets/mascots/snack-bag.svg",import.meta.url),"utf8")
+  const tags=[...raw.matchAll(/<(?:circle|path) [\s\S]+?\/>/g)].map(m=>m[0])
+  assert.ok(tags.length>=7)
+  // 不可放進選項清單，也不改動原本網址格式。
+  assert.ok(!Object.values(choices).flat().some(v=>v.includes("乖")||v.includes("零食")))
+  const saved={...defaults,hand:3,text:"乖乖"}
+  assert.deepEqual(decode(encode(saved)),saved)
+
+  // 前後空白一樣觸發，但不是剛好「乖乖」就不觸發。
+  const base=compose({...defaults,hand:0,text:"乖乖"})
+  for(const tag of tags) assert.ok(base.includes(tag),tag)
+  for(const hand of choices.hand.keys()) {
+    assert.equal(compose({...defaults,hand,text:"乖乖"}),base)
+    assert.deepEqual(layout({...defaults,hand,text:"乖乖"}),layout({...defaults,hand:0,text:"乖乖"}))
+  }
+  assert.ok(compose({...defaults,text:" 　乖乖\t"}).includes("#45c64b"))
+  for(const text of ["","乖","要乖","乖乖!","乖 乖","亂入!"]) {
+    assert.ok(!compose({...defaults,hand:2,text}).includes("#45c64b"),text)
+  }
+  // 改掉文字後恢復原本手邊配件。
+  assert.notEqual(compose({...defaults,hand:2,text:"乖乖!"}),compose({...defaults,hand:0,text:"乖乖!"}))
+
+  // 顏色不受配件顏色影響，且零食包不在配件填色群組裡。
+  const snackSlice=svg=>svg.slice(svg.indexOf("scale(0.375)"))
+  for(const color of choices.color.keys()) {
+    const svg=compose({...defaults,head:0,eyes:0,color,text:"乖乖"})
+    assert.equal(snackSlice(svg),snackSlice(base))
+    assert.ok(svg.includes(`fill="${palette[color]}"><g transform="translate(55 46) rotate(21)"></g></g><g transform="translate(168 100)`))
+  }
+
+  // 網頁畫面上不提示觸發方式。
+  for(const file of ["../index.html","../app.js"]) {
+    assert.ok(!readFileSync(new URL(file,import.meta.url),"utf8").includes("乖乖"),file)
+  }
+})
+
+test("乖乖彩蛋：兩隻角色與兩種格式皆為合法 SVG、白邊完整且不裁切",()=>{
+  const list=[]
+  for(const role of choices.role.keys())
+  for(const format of choices.format.keys()) {
+    const plain=layout({...defaults,role,format,hand:0,text:"嗨嗨"})
+    const withBag=layout({...defaults,role,format,hand:0,text:"乖乖"})
+    // 外框須納入右側零食包，中心點與半徑都要跟著調整。
+    assert.ok(withBag.x>plain.x && withBag.radius>plain.radius)
+    // 檢查零食包（含貼圖白邊）完全落在畫布與圓形頭貼範圍內，且不擋到右眼。
+    const [hx,hy]=anchors[role].hand
+    const rightEye=anchors[role].eyes[1][0]
+    assert.ok(hx-8>rightEye)
+    const size=format?512:1024, scale=size/(withBag.radius*2), pad=format?9:2
+    for(const [px,py] of [[hx-6-pad,hy-60-pad],[hx+53+pad,hy-60-pad],[hx-6-pad,hy+14+pad],[hx+53+pad,hy+14+pad]]) {
+      const dx=Math.abs(px-withBag.x)*scale, dy=Math.abs(py-withBag.y)*scale
+      assert.ok((format?Math.max(dx,dy):Math.hypot(dx,dy))<size/2-1)
+    }
+    const svg=compose({...defaults,role,format,head:1,eyes:3,hand:3,text:"乖乖"})
+    assert.doesNotMatch(svg,/NaN|undefined|Infinity/)
+    assert.equal(svg.includes('stroke-width="48"'),Boolean(format))
+    list.push(svg)
+  }
+  const result=spawnSync("python",["-c",`import sys, xml.etree.ElementTree as ET
+root=ET.fromstring(sys.stdin.buffer.read())
+assert len(root)==4
+for svg in root:
+    assert svg.tag=="{http://www.w3.org/2000/svg}svg"
+    def check(node,fill=None):
+        fill=node.get("fill",fill)
+        d=node.get("d","")
+        if d and not d.lower().endswith("z") and node.get("fill")!="white":
+            assert fill=="none",d
+        for child in node: check(child,fill)
+    check(svg)
+    assert svg.find(".//{*}text").text=="乖乖"`],{input:"<all>"+list.join("")+"</all>",timeout:15000})
+  assert.equal(result.status,0,result.error?.message||result.stderr?.toString())
 })
