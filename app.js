@@ -1,3 +1,4 @@
+// 串起 index.html 的操作、state.js 的選項和 export.js 的成品。縮圖由 compose.js 產生。
 import {choices,palette} from "./parts.js"
 import {defaults,decode,encode,randomize,shorten} from "./state.js"
 import {compose} from "./compose.js"
@@ -18,6 +19,7 @@ function button(parent,label,action) {
   return b
 }
 let typing=false, sharing=false
+// 連續打字只記下輸入前的狀態。離開輸入框或改選其他項目後，再另記一步。
 function change(next,fromInput=false) {
   if(!fromInput) typing=false
   if(encode(next)===encode(state)) return
@@ -44,6 +46,7 @@ for (const key of ["format","color"]) {
     }
   })
 }
+// 依目前分頁更新按鈕和縮圖。同一分頁沿用原按鈕，切換分頁才清空。
 function controls() {
   for(const b of $("tabs").children) pressed(b,b.value===tab)
   for(const k of ["format","color"])
@@ -65,6 +68,7 @@ function controls() {
       b.prepend(img)
     }
     pressed(b,value===state[tab])
+    // 縮圖最後才套用候選值，這樣背景和對話也能各自試排。表情預覽先拿掉眼鏡。
     const sample={...state,format:0,bg:0,text:"",[tab]:value}
     if(tab==="face") sample.eyes=0
     if(tab==="role") Object.assign(sample,defaults,{role:i,bg:0})
@@ -80,12 +84,14 @@ function dataURL(blob) {
     reader.readAsDataURL(blob)
   })
 }
+// 同步網址和畫面，等新圖做好才開放存圖與分享。
 function update(next) {
   state=next
   history.replaceState(null,"",encode(state))
   $("undo").disabled=!undo.length
   if($("words").value!==state.text) $("words").value=state.text
   controls()
+  // 取消計時器只能擋下還沒開始的工作。已經在畫的舊圖靠版號辨認，完成後就略過。
   const id=++revision
   clearTimeout(timer)
   file=null
@@ -97,6 +103,7 @@ function update(next) {
       const preview=inApp?await dataURL(result):null
       if(id!==revision) return
       file=result
+      // 把舊網址當參數傳進去，一分鐘後只釋放這一張圖。
       if(url?.startsWith("blob:")) setTimeout(old=>URL.revokeObjectURL(old),60000,url)
       url=preview??URL.createObjectURL(file)
       $("preview").src=url
@@ -117,6 +124,7 @@ function input() {
   if($("words").value!==value) $("words").value=value
   change({...state,text:value},true)
 }
+// 注音等輸入法還在選字時，先不要截字或改寫輸入框。
 $("words").oninput=e=>{if(!e.isComposing) input()}
 $("words").oncompositionend=input
 $("save").onclick=()=>{
@@ -138,6 +146,7 @@ $("share").onclick=async()=>{
       return message(inApp?"請長按圖片儲存，再分享。":"請先存圖片，再到其他 App 分享。")
     await navigator.share({files})
   } catch(error) {
+    // 使用者關掉分享選單也可能收到 AbortError，不用顯示失敗訊息。
     if(error.name!=="AbortError") message(inApp?"分享失敗，請長按上方圖片儲存。":"分享失敗，請先存圖片。")
   } finally {
     sharing=false

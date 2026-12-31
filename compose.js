@@ -1,9 +1,12 @@
+// 把 parts.js 的角色和配件排成 SVG，供 app.js 畫縮圖、export.js 製作成品。
 import {segmenter} from "./state.js"
 import {anchors,handPosition,parts,palette,at} from "./parts.js"
 
+// 用原稿座標算出構圖中心、半徑和對話框位置。匯出時也靠這組數字對齊文字。
 export function layout(s) {
   const p=anchors[s.role]
   const [left,top,right,bottom]=p.bounds
+  // 每個外框依序記左、上、右、下。配件伸出多少，按 parts.js 的選項編號查表。
   const boxes=[p.bounds]
   if(s.head) {
     const [x,y]=p.head
@@ -18,11 +21,13 @@ export function layout(s) {
   const above=Math.min(...boxes.map(b=>b[1]))
   const width=s.role?194:150
   const height=s.role?47:38
+  // 從最高點往上留 12 單位，對話框下方的尖角占其中 10 單位。
   const bubble=above-height-12
   if(s.text.trim()) boxes.push([x-width/2-2,bubble-2,x+width/2+2,above])
   const y=(Math.min(...boxes.map(b=>b[1]))+bottom)/2
   const radius=Math.max(...boxes.map(([l,t,r,b])=>{
     const dx=Math.max(x-l,r-x),dy=Math.max(y-t,b-y)
+    // 方形貼圖取較長的方向，再留白邊空間。圓形頭貼要量到外框最遠的角。
     return s.format?Math.max(dx,dy)+12:Math.hypot(dx,dy)+2
   }))
   return {x,y,radius,width,height,bubble}
@@ -37,8 +42,10 @@ function background(i) {
     <path fill="white" d="M12 0Q12 12 24 12Q12 12 12 24Q12 12 0 12Q12 12 12 0M36 29Q36 36 43 36Q36 36 36 43Q36 36 29 36Q36 36 36 29"/></pattern></defs>
     <rect width="100%" height="100%" fill="url(#sky)"/><rect width="100%" height="100%" fill="url(#stars)"/>`
 }
+// 對話可能來自別人分享的網址。先清掉控制字元，再跳脫特殊符號，避免被當成 SVG 標籤。
 const escapeText = str => str.replace(/[\x00-\x1f\ufffe\uffff]/g,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&apos;")
 
+// 匯出時設為 omitText，保留對話框，讓畫布另用網頁字型補字。
 export function compose(s,omitText=false) {
   const {x,y,radius,width,height,bubble}=layout(s)
   const size=s.format?512:1024

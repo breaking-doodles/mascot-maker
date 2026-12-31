@@ -1,4 +1,5 @@
 // 暫時在本機頁面加入量測程式，瀏覽器結束後關閉伺服器。
+// 用 Chrome 操作 index.html，檢查 app.js 的互動和 export.js 輸出的圖片。
 import {createServer} from "node:http"
 import {readFile} from "node:fs/promises"
 import {execFile} from "node:child_process"
@@ -7,6 +8,7 @@ import {extname,resolve,sep} from "node:path"
 import {fileURLToPath} from "node:url"
 import assert from "node:assert/strict"
 
+// 伺服器只把這個函式轉成文字送進瀏覽器，所以頁面用的模組要在函式裡載入。
 async function check() {
   const $=id=>document.getElementById(id)
   const report=[]
@@ -30,6 +32,7 @@ async function check() {
     $("reset").click()
     ensure(decode(location.hash).role===0,"重來")
     click("tabs",5)
+    // 輸入自訂對話時，現成短句的縮圖不該改變。用觀察器記下圖片來源是否被改寫。
     const observer=new MutationObserver(()=>{})
     observer.observe($("options"),{subtree:true,attributes:true,attributeFilter:["src"]})
     for(const value of ["畫","畫一","畫一筆"]) {
@@ -57,8 +60,10 @@ async function check() {
       ctx.drawImage(img,0,0)
       const pixels=ctx.getImageData(0,0,n,n).data
       let extent=0
+      // 每個像素占四格，第四格是透明度。只量透明度數值大於 10 的像素。
       for(let i=3;i<pixels.length;i+=4) if(pixels[i]>10) {
         const x=Math.abs((i>>2)%n-n/2),y=Math.abs(Math.floor((i>>2)/n)-n/2)
+        // 頭貼量到圓心的距離，貼圖取水平和垂直距離中較大的值，對應方形裁切。
         extent=Math.max(extent,format?Math.max(x,y):Math.sqrt(x*x+y*y))
       }
       ensure(extent<n/2-1 && extent>n*(format?.42:.22),"裁切 "+[role,format,head,extent])
@@ -67,6 +72,7 @@ async function check() {
     await $("preview").decode()
     ensure(!$("save").disabled && $("preview").naturalWidth===512,"預覽 "+$("status").textContent)
     let shared
+    // 模擬使用者取消分享，檢查傳入的檔案和提示，不開啟系統選單。
     Object.defineProperties(navigator,{
       canShare:{value:()=>true},
       share:{value:async ({files})=>{
@@ -86,6 +92,7 @@ let reports=0
 const pending=[]
 const server=createServer(async(req,res)=>{
   try {
+    // 先讓隱藏圖片等著，收到三種寬度的報告後才一起結束載入。
     if(req.url==="/wait") {pending.push(res);return}
     if(req.url.startsWith("/report?")) {
       const result=decodeURIComponent(req.url.slice(8))
@@ -101,6 +108,7 @@ const server=createServer(async(req,res)=>{
     const name=req.url.slice(1)||"index.html"
     const path=resolve(root,name)
     if(!path.startsWith(resolve(root)+sep)) throw Error()
+    // 量測腳本和修改過的首頁只在回應裡組合，不寫回專案。
     const data=name==="measure.js"?"("+check.toString()+")()":await readFile(path)
     res.setHeader("Content-Type",({".js":"text/javascript",".html":"text/html; charset=utf-8",".css":"text/css",".svg":"image/svg+xml",".woff2":"font/woff2"})[extname(name)]||"application/octet-stream")
     res.end(name==="index.html"?data.toString().replace("</body>",'<img hidden src="/wait"><script type="module" src="measure.js"></script></body>'):data)

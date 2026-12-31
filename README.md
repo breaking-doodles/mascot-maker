@@ -62,7 +62,7 @@ flowchart LR
 npm start
 ```
 
-開啟 [本機捏捏樂](http://127.0.0.1:4189/mascot-maker/)。按 Ctrl+C 停止。
+開啟 [本機捏捏樂](http://127.0.0.1:4193/mascot-maker/)。按 Ctrl+C 停止。
 
 ## 專案結構
 

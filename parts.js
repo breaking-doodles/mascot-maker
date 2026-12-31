@@ -1,3 +1,5 @@
+// 提供 app.js 的選項清單，也把角色和配件畫成 SVG 片段交給 compose.js。
+// 除了對話以外，state.js 都用陣列索引存選項。改順序會讓舊網址選到別的圖。
 export const choices = {
   role: ["Bezier", "Clipdrop"],
   face: ["原本","開心","驚訝","生氣","想睡","眨眼","愛心眼","暈頭轉向"],
@@ -10,6 +12,7 @@ export const choices = {
   format: ["頭貼","貼圖"]
 }
 export const palette = ["#40c2c2","#e35097","#414141","#f6f8f7","#006f73"]
+// 定位點沿用角色原稿的座標。頭部第三個數字是旋轉角度，bounds 依序是左、上、右、下。
 export const anchors = [
   {eyes:[[55,75],[135,63]], mouth:[97,73], head:[55,46,21], hand:[168,100], ink:"#414141", bounds:[7,0,172,143]},
   {eyes:[[88,61.5],[175.8,59.5]], mouth:[132,69], head:[133,14,0], hand:[257,78], ink:"#fff", bounds:[2,1,275,121]}
@@ -18,8 +21,10 @@ export const anchors = [
 const path = d => `<path d="${d}"/>`
 const line = d => `<path fill="none" d="${d}"/>`
 const dot = (x,y,r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`
+// 把圖案的原點對準定位點，圖案繞自己的原點旋轉。
 export const at = ([x,y,a=0],art) => `<g transform="translate(${x} ${y}) rotate(${a})">${art}</g>`
 
+// 帽子和手邊配件都以定位點為原點。第 0 項留空，對應不戴或不拿。
 const hats = ["",
   path("M-23 1 0-46 23 1Q0 8-23 1Z")+line("M-15-13 9-27 M-21-4 14-20")+dot(0,-46,6),
   dot(0,-32,7)+path("M-23-5C-22-40 22-40 23-5Z")+line("M-9-5Q-10-21 0-26Q10-21 9-5")+ '<rect x="-26" y="-9" width="52" height="13" rx="5"/>',
@@ -33,6 +38,7 @@ const hands = ["",
   '<path fill="none" d="M0 9C-12-8 18-13 8-31"/>'+path("M8-36 3-28H14Z")+dot(8,-54,20)+'<path stroke="white" fill="none" d="M-5-54Q-5-62 2-65"/>',
   path("M0 7Q2-14-19-16Q2-18 0-42Q4-18 21-16Q4-14 0 7Z")+line("M23-30V-46 M15-38H31")
 ]
+// 這裡只畫替換用的五官。選「原本」時，parts 直接取用原稿。
 function face(n,p) {
   const eye = ["","M-8 1Q0-12 8 1","M0-5V4","M-8-7 6-1 M0 0V4","M-8 0Q0 6 8 0","M-7-5 6 0-7 5","","M10 4C15-13-13-15-9 2S12 7 4 0Q0-5-2 1"]
   const lips = ["","M-8-1Q0 9 8-1","","M-6 3Q0-4 6 3","M-4 1H4","M-6 0Q0 6 6-1","M-7 0Q0 7 7 0","M-7 1L-3-2 2 2 7-1"]
@@ -41,6 +47,7 @@ function face(n,p) {
       n===5 && i ? dot(0,0,2) : line(n===3 && i?"M8-7-6-1 M0 0V4":eye[n]))).join("")+
     at(p.mouth,n===2?dot(0,1,4):line(lips[n]))+"</g>"
 }
+// 兩眼可能不等高，鏡橋兩端要分別對準鏡框。rim 模式只畫貼圖底層的白邊。
 function glasses(n,[left,right],color,rim=false) {
   const lens = ["",dot(0,0,17),path("M-18-10H18Q18 16 0 14Q-18 15-18-10Z"),
     path("M0-21 6-7 21-6 10 4 13 19 0 11-13 19-10 4-21-6-6-7Z")][n]
@@ -52,11 +59,13 @@ function glasses(n,[left,right],color,rim=false) {
   return [7,4].map(w=>`<g fill="${n===2?'#414141':'none'}" stroke="${w===4?color:'#414141'}" stroke-width="${w}">${frame}</g>`).join("")+
     (n===2?at(left,shine)+at(right,shine):"")
 }
+// 排版和繪圖共用這個位置，移動配件時外框也會跟著移動。
 export function handPosition(s) {
   const [x,y]=anchors[s.role].hand
   // 星芒和氣球向左伸出，旗桿則要靠近身體。
   return [x+(s.role?[0,0,0,1,5]:[0,0,-3,5,10])[s.hand],y]
 }
+// SVG 後畫的圖會蓋住前面的圖，所以眼鏡要排在五官之後。
 export function parts(s) {
   const p=anchors[s.role], color=palette[s.color]
   const gear=at(p.head,hats[s.head])+at(handPosition(s),hands[s.hand])

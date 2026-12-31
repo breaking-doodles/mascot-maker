@@ -1,8 +1,10 @@
 <!DOCTYPE html>
+<!-- 捏捏樂的預覽和操作區。styles/tool.css 負責排版，app.js 依照各區的 id 接上操作。 -->
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 縮圖和成品都在裝置上產生，因此圖片來源也要允許 data 和 blob。 -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'">
   <title>亂入中吉祥物捏捏樂</title>
   <meta name="description" content="幫 Bezier 或 Clipdrop 換表情、戴配件，做成專屬頭貼和貼圖。">
@@ -51,6 +53,7 @@
         <button id="undo">復原</button>
         <button id="reset">重來</button>
       </div>
+      <!-- 格式、分類、顏色和選項的按鈕由 app.js 依 parts.js 的清單建立。 -->
       <div id="format" role="group" aria-label="圖片格式"></div>
       <div id="tabs" role="group" aria-label="編輯分類"></div>
       <div id="dialogue" hidden>
@@ -60,6 +63,7 @@
       <div id="colors" hidden>配件顏色<div id="color" role="group" aria-label="配件顏色"></div></div>
       <p id="bgNote" hidden>貼圖固定透明背景，切回「頭貼」即可更換背景。</p>
       <div id="options" role="group" aria-label="選項"></div>
+      <!-- 等第一張 PNG 準備好，app.js 才會啟用按鈕。 -->
       <div class="row actions">
         <button class="kit-button is-primary" id="save" disabled>存圖片</button>
         <button class="kit-button" id="share" disabled>分享</button>

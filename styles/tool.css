@@ -1,3 +1,5 @@
+/* index.html 的捏捏樂版面。共用外觀來自 kit.css，選取狀態由 app.js 更新。 */
+/* 桌機雙欄與共用排列 */
 body { text-align:center }
 .row,#format,#color,#colors { display:flex; align-items:center; justify-content:center; gap:8px }
 main {
@@ -5,6 +7,7 @@ main {
   gap:26px; width:min(1100px,96%); margin:clamp(16px,5vh,72px) auto
 }
 section,aside { min-width:0 }
+/* 預覽區固定在捲動區頂端。隔離圖層，讓負層級的裝飾留在預覽區內。 */
 aside { position:sticky; top:0; z-index:2; background:white }
 .kit-stage { position:relative; padding:22px 0; isolation:isolate }
 .kit-stage::before,.kit-stage::after {
@@ -12,12 +15,14 @@ aside { position:sticky; top:0; z-index:2; background:white }
   background:url(../assets/shapes/rings-cluster.svg) left top / 48% auto no-repeat
 }
 .kit-stage::after { transform:rotate(180deg) }
+/* 透明處的棋盤格只畫在網頁上，匯出的 PNG 不會帶上格子。 */
 #preview,#options img {
   background:repeating-conic-gradient(#e6efee 0 25%,white 0 50%) 50% / 18px 18px;
   border-radius:10px; display:block; aspect-ratio:1; object-fit:contain
 }
 #preview { width:min(86%,55dvh); margin:auto; outline:2px solid var(--charcoal) }
 #hint { margin:6px auto 0; font:700 14px var(--body) }
+/* 按鈕和鍵盤焦點。按鈕至少留 44 × 44 像素供手指點選。 */
 button {
   cursor:pointer; color:inherit; background:white; border:2px solid transparent;
   min-height:44px; min-width:44px; padding:0 6px; font:700 15px var(--body); border-radius:10px
@@ -28,28 +33,34 @@ button:hover:enabled { border-color:var(--teal) }
 .row { margin:10px 0; flex-wrap:wrap }
 .row .kit-button { padding:0 14px; min-height:46px }
 #random { margin-right:auto }
+/* 輸出格式與七個分類。選取樣式跟著按鈕的 aria-pressed 切換。 */
 #format { gap:0; background:var(--mist); border-radius:12px; border:1px solid #d1e4e2 }
 #format button { flex:1; font-size:17px }
 #format [aria-pressed=true] { background:var(--charcoal); color:white }
 #tabs { display:grid; grid-template-columns:repeat(7,1fr); margin:12px 0; border-bottom:2px solid #d1e4e2 }
 #tabs button { padding:0; border-radius:0 }
 #tabs [aria-pressed=true] { color:var(--teal-ink); border-bottom:4px solid var(--pink) }
+/* 選項縮圖與選取框 */
 #options { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; min-height:140px }
 #options button { padding:4px; border-color:#d1e4e2; font-size:14px; align-self:start }
 #options img { width:100%; margin-bottom:3px; background-size:12px 12px }
 #options [aria-pressed=true],#color [aria-pressed=true] {
   border-color:var(--teal-ink); background:#dcf6f5; box-shadow:inset 0 0 0 1px var(--teal-ink)
 }
+/* 對話與配件色票。app.js 用 --swatch 傳入顏色，並用 aria-label 提供色名。 */
 #colors,#dialogue { margin-bottom:10px; font-size:14px }
 #color { gap:2px }
 #color button { font-size:0 }
 #color button::before { content:""; display:block; background:var(--swatch); width:28px; height:28px; border:1px solid var(--charcoal); border-radius:50% }
 #words { margin-top:5px }
+/* 存圖、分享與操作提示 */
 .actions { margin:20px 4px 8px }
 .actions button { flex:1 }
 .actions #save { flex:1.6 }
 #status,small { font-size:14px; margin:0; color:var(--muted) }
+/* 手機單欄。32dvh 是目前可視高度的 32%，用來限制預覽圖大小。 */
 @media(max-width:820px) {
+  /* 輸入時讓預覽跟著頁面捲走，替螢幕鍵盤和輸入框留空間。 */
   main:has(#words:focus) aside { position:static }
   #dialogue,#words { scroll-margin-top:calc(32dvh + 60px) }
   main { display:block; width:min(100%,540px); margin:0 auto 30px }
@@ -64,26 +75,31 @@ button:hover:enabled { border-color:var(--teal) }
   .row .kit-button { padding:0 10px }
   #colors { gap:2px }
 }
+/* 窄螢幕縮小間距，長選項可在字中間換行。 */
 @media(max-width:340px) {
   section { padding:0 5px }
   #tabs button { font-size:14px }
   #options button { font-size:12px; overflow-wrap:anywhere }
 }
+/* 螢幕較矮時縮小預覽區 */
 @media(max-height:460px) {
   #preview { width:26dvh }
   .kit-stage { padding:5px 0 }
   #hint { margin:2px 0 }
 }
+/* 配合系統的減少動態效果設定 */
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none!important; transition:none!important }
 }
 
+/* 角色分頁只有兩個選項，改排兩欄。 */
 #options.duo { grid-template-columns:repeat(2,1fr) }
 .duo button { font:700 17px var(--heading) }
 #options.duo img { max-width:180px; margin:0 auto 4px }
 @media(max-width:820px) {
   #options.duo img { max-width:min(35vw,17dvh) }
 }
+/* 窄螢幕的頁首標題 */
 @media(max-width:340px) {
   .kit-say .kit-title { padding-inline:14px; font-size:20px; white-space:nowrap }
 }
