@@ -1,6 +1,6 @@
 // 把 parts.js 的角色和配件排成 SVG，供 app.js 畫縮圖、export.js 製作成品。
 import {segmenter} from "./state.js"
-import {anchors,handPosition,parts,palette,at} from "./parts.js"
+import {anchors,handPosition,isSnack,parts,palette,at} from "./parts.js"
 
 // 用原稿座標算出構圖中心、半徑和對話框位置。匯出時也靠這組數字對齊文字。
 export function layout(s) {
@@ -12,7 +12,10 @@ export function layout(s) {
     const [x,y]=p.head
     boxes.push([x-34,y-[0,58,43,42,44,52][s.head],x+44,y+8])
   }
-  if(s.hand) {
+  if(isSnack(s)) {
+    const [x,y]=handPosition(s)
+    boxes.push([x-8,y-62,x+55,y+16])
+  } else if(s.hand) {
     const [x,y]=handPosition(s)
     boxes.push([x-[0,13,6,15,22][s.hand],y-[0,55,60,77,49][s.hand],x+[0,31,37,31,34][s.hand],y+[0,18,11,12,10][s.hand]])
   }

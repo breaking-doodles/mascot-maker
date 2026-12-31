@@ -59,19 +59,28 @@ function glasses(n,[left,right],color,rim=false) {
   return [7,4].map(w=>`<g fill="${n===2?'#414141':'none'}" stroke="${w===4?color:'#414141'}" stroke-width="${w}">${frame}</g>`).join("")+
     (n===2?at(left,shine)+at(right,shine):"")
 }
+// 對話去掉頭尾空白剛好是「乖乖」時，手邊改拿綠色零食包。
+export const isSnack = s => s.text.trim()==="乖乖"
+
+// 零食包顏色固定，貼圖白邊寬度換算成縮放前的座標（9 × 2 ÷ 0.375 = 48）。
+const snack=(pos,rim=false)=>at(pos,`<g transform="translate(-8 -62) scale(0.375)">${
+  rim?`<path fill="white" stroke="white" stroke-width="48" d="${snackOutline}"/>`:snackBody
+}</g>`)
+
 // 排版和繪圖共用這個位置，移動配件時外框也會跟著移動。
 export function handPosition(s) {
   const [x,y]=anchors[s.role].hand
+  if(isSnack(s)) return [x,y]
   // 星芒和氣球向左伸出，旗桿則要靠近身體。
   return [x+(s.role?[0,0,0,1,5]:[0,0,-3,5,10])[s.hand],y]
 }
 // SVG 後畫的圖會蓋住前面的圖，所以眼鏡要排在五官之後。
 export function parts(s) {
-  const p=anchors[s.role], color=palette[s.color]
-  const gear=at(p.head,hats[s.head])+at(handPosition(s),hands[s.hand])
+  const p=anchors[s.role], color=palette[s.color], bag=isSnack(s)
+  const gear=at(p.head,hats[s.head])+(bag?"":at(handPosition(s),hands[s.hand]))
   // 白邊先畫在底層，粗細為原線寬加上兩側各 9 單位。
   const rim=s.format?`<g stroke="white" stroke-width="22" fill="white">${gear}
-    ${s.eyes?glasses(s.eyes,p.eyes,color,true):""}</g>`:""
+    ${s.eyes?glasses(s.eyes,p.eyes,color,true):""}</g>${bag?snack(handPosition(s),true):""}`:""
   let body=original[s.role].body
   if(s.format) {
     // 原稿第一條是身體輪廓，其餘白線包住腿和動作線。
@@ -85,8 +94,31 @@ export function parts(s) {
   return `<g stroke-linecap="round" stroke-linejoin="round">${rim}${body}
     ${s.face?face(s.face,p):original[s.role].face}
     ${s.eyes?glasses(s.eyes,p.eyes,color):""}
-    <g stroke="#414141" stroke-width="4" fill="${color}">${gear}</g></g>`
+    <g stroke="#414141" stroke-width="4" fill="${color}">${gear}</g>${bag?snack(handPosition(s)):""}</g>`
 }
+
+// 沿用 assets/mascots/snack-bag.svg（168 × 208）的路徑，不重畫。
+const snackOutline=`M12 7l12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8
+         L150 31Q172 104 150 177L156 201
+         l-12-8-12 8-12-8-12 8-12-8-12 8-12-8-12 8-12-8-12 8-12-8-12 8
+         L18 177Q-4 104 18 31Z`
+const snackBody=`<path fill="#45c64b" stroke="#ffffff" stroke-width="10" paint-order="stroke"
+      d="${snackOutline}" />
+    <g fill="none" stroke="#ffffff">
+      <path stroke-width="3.5" d="M17 30Q84 35 151 30M17 178Q84 173 151 178" />
+      <g stroke-width="5.8">
+        <path d="M29 48H76M45 48V69M60 48V69M31 57H74V69H31Z
+                 M26 79H79M47 73L37 86Q55 89 74 99M66 79Q59 97 30 99" />
+        <path d="M132 44Q117 49 94 50M88 61H141M114 48V99
+                 M103 69V91M90 76H103M89 96L103 88
+                 M125 68V90Q125 95 131 95H136Q141 95 141 88M139 72L125 80" />
+      </g>
+    </g>
+    <g fill="#414141">
+      <circle cx="48" cy="132" r="8" />
+      <circle cx="120" cy="132" r="8" />
+      <path fill="none" stroke="#414141" stroke-width="8" d="M68 141C73 159 95 159 100 141" />
+    </g>`
 
 // 沿用貼紙原稿，最後一組五官可單獨替換。
 const original = [
