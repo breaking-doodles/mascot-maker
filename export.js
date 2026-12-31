@@ -22,10 +22,11 @@ export async function render(s) {
   image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(compose(s,true))
   await image.decode()
   const canvas=document.createElement("canvas")
-  canvas.width=canvas.height=image.naturalWidth
+  const size=s.format?512:1024
+  canvas.width=canvas.height=size
   const ctx=canvas.getContext("2d")
-  ctx.drawImage(image,0,0)
-  if(s.text) await drawText(ctx,s,canvas.width)
+  ctx.drawImage(image,0,0,size,size)
+  if(s.text.trim()) await drawText(ctx,s,canvas.width)
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"))
   if(!blob) throw Error("無法產生圖片")
   return new File([blob],`breaking-doodles-${s.format?"sticker":"avatar"}.png`,{type:blob.type})

@@ -29,8 +29,21 @@ async function check() {
     ensure(decode(location.hash).bg===2,"復原")
     $("reset").click()
     ensure(decode(location.hash).role===0,"重來")
+    click("tabs",5)
+    const observer=new MutationObserver(()=>{})
+    observer.observe($("options"),{subtree:true,attributes:true,attributeFilter:["src"]})
+    for(const value of ["畫","畫一","畫一筆"]) {
+      $("words").value=value
+      $("words").dispatchEvent(new Event("input"))
+    }
+    ensure(!observer.takeRecords().length,"重寫縮圖")
+    observer.disconnect()
+    ensure(decode(location.hash).text==="畫一筆","打字")
+    $("undo").click()
+    ensure(decode(location.hash).text==="","連續打字只復原一次")
+    click("tabs",6)
     click("format",1)
-    ensure($("options").hidden,"透明")
+    ensure($("options").hidden && !$("bgNote").hidden,"透明")
     for(const role of [0,1]) for(const format of [0,1]) for(const head of [0,1,3,5]) {
       const s={...defaults,role,format,head,bg:0,eyes:head?3:0,hand:head?3:0,text:head?"亂入👩‍🎨12345":""}
       const file=await render(s)

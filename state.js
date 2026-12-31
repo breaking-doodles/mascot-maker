@@ -1,6 +1,6 @@
 import {choices} from "./parts.js"
 export const defaults = {role:0,face:0,head:0,eyes:0,hand:0,text:"",bg:2,color:1,format:0}
-const segmenter = new Intl.Segmenter("zh-TW",{granularity:"grapheme"})
+export const segmenter = new Intl.Segmenter("zh-TW",{granularity:"grapheme"})
 export function shorten(value) {
   let out="", count=0
   for (const {segment} of segmenter.segment(value.replace(/[\ud800-\udfff]/gu,"�").replace(/[\x00-\x1f\ufffe\uffff]/g,""))) {
