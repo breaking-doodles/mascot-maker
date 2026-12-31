@@ -32,8 +32,8 @@
   {
     "local": "404.html",
     "brand": "templates/404/index.html",
-    "sha256": "7de18caa3dbcdc56c58737c0fd52e6ecc3d8d1e9c53aac2071ec0477d6d0a8fc",
-    "localSha256": "c3658ddad1591b633b76fb4da8566532c02cc2539d1996e48ba1293f1622f2fd"
+    "sha256": "2a116feae2a4001ffa7d13f453c3d3f51045e83151959ebdbefd31acb53000c5",
+    "localSha256": "4bec991e3ab6d80a95b7c6adf798dd4f17f6d9e05b477a53144b5594450e0f84"
   },
   {
     "local": "styles/kit.css",
