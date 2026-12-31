@@ -1,0 +1,33 @@
+import {compose,layout} from "./compose.js"
+
+async function drawText(ctx,s,size) {
+  const {radius,y,width,height,bubble}=layout(s)
+  const scale=size/(2*radius)
+  const font='700 96px "GenSekiGothic TW", sans-serif'
+  await document.fonts.load(font,s.text)
+  ctx.font=font
+  const m=ctx.measureText(s.text)
+  const w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight
+  const h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent
+  const factor=scale*Math.min(height*.65/96,(width-18)/Math.max(1,w),(height-10)/Math.max(1,h))
+  ctx.translate(size/2,size/2+(bubble+height/2-y)*scale)
+  ctx.scale(factor,factor)
+  ctx.fillStyle="#414141"
+  ctx.fillText(s.text,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,
+    (m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)
+}
+
+export async function render(s) {
+  const image=new Image()
+  image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(compose(s,true))
+  await image.decode()
+  const canvas=document.createElement("canvas")
+  const size=s.format?512:1024
+  canvas.width=canvas.height=size
+  const ctx=canvas.getContext("2d")
+  ctx.drawImage(image,0,0,size,size)
+  if(s.text.trim()) await drawText(ctx,s,canvas.width)
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"))
+  if(!blob) throw Error("無法產生圖片")
+  return new File([blob],`breaking-doodles-${s.format?"sticker":"avatar"}.png`,{type:blob.type})
+}
