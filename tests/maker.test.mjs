@@ -1,3 +1,4 @@
+// 檢查 compose.js 組出的 SVG、parts.js 的原稿和 state.js 的選項處理。
 import {test} from "node:test"
 import assert from "node:assert/strict"
 import {spawnSync} from "node:child_process"
@@ -18,7 +19,9 @@ test("逐一解析兩種格式、角色、表情與三類配件的所有組合",
     assert.doesNotMatch(svg,/NaN|undefined|Infinity/)
     list.push(svg)
   }
+  // 兩種格式 × 兩隻角色 × 八種表情 × 六種頭飾 × 四種眼鏡 × 五種手邊選項。
   assert.equal(list.length,3840)
+  // 用同一個根元素包住整批 SVG，交給 Python 一次解析。檢查路徑時也要沿用上層的填色和線色。
   const result=spawnSync("python",["-c",`import sys, xml.etree.ElementTree as ET
 root=ET.fromstring(sys.stdin.buffer.read())
 assert len(root)==3840
@@ -61,6 +64,7 @@ test("隨機一定改變，保留格式，貼圖不換背景",()=>{
   for(const format of [0,1]) {
     let s={...defaults,format,bg:0,color:0}
     for(let i=0;i<1000;i++) {
+      // 前兩輪固定抽第 0 項。起始選項也都是第 0 項，所以第一輪就能測到重複時的處理。
       const next=randomize(s,i<2?()=>0:Math.random)
       assert.notDeepEqual(next,s)
       assert.equal(next.format,format)
