@@ -17,10 +17,18 @@ async function drawText(ctx,s,size) {
     (m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)
 }
 
+// Safari 對 SVG 呼叫 decode() 可能失敗，改等 onload。
+function loadImage(src) {
+  return new Promise((resolve,reject)=>{
+    const image=new Image()
+    image.onload=()=>resolve(image)
+    image.onerror=()=>reject(Error("圖案載入失敗"))
+    image.src=src
+  })
+}
+
 export async function render(s) {
-  const image=new Image()
-  image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(compose(s,true))
-  await image.decode()
+  const image=await loadImage("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(compose(s,true)))
   const canvas=document.createElement("canvas")
   const size=s.format?512:1024
   canvas.width=canvas.height=size
